@@ -33,6 +33,7 @@
       "TMDB_TOKEN"
     ]
   },
+  "triggers": { "crons": ["17 * * * *"] },
   "observability": {
     "enabled": true
   }

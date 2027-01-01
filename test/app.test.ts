@@ -2,6 +2,7 @@ import { applyD1Migrations, env, SELF } from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { isAllowedEmail } from "../src/worker/auth";
 import { acceptInvite } from "../src/worker/invites";
+import { refreshStalest } from "../src/worker/refresh";
 
 const ORIGIN = "https://couchlist.test";
 
@@ -391,5 +392,26 @@ describe("items", () => {
     for (const services of ["Netflix", [1], [""], null]) {
       expect((await owner.fetch(`/api/lists/${id}`, "PATCH", { services })).status).toBe(400);
     }
+  });
+
+  it("refreshes stale titles, skips fresh ones, survives deleted ones and clears leftovers", async () => {
+    const { owner, id } = await ownerWithList();
+    const day = 86_400_000;
+    const insert = (title: string, age: number) =>
+      env.DB.prepare(
+        "INSERT INTO titles (id, kind, name, overview, services, refreshed_at) VALUES (?, 'tv', 'Old', '', '{}', ?)",
+      ).bind(title, Date.now() - age);
+    await env.DB.batch([insert("tv:5", 8 * day), insert("tv:6", 9 * day), insert("tv:7", 6 * day), insert("tv:8", 30 * day)]);
+    for (const n of [5, 6, 7]) {
+      await env.DB.prepare("INSERT INTO list_items (id, list_id, kind, title_id, added_at) VALUES (?, ?, 'tv', ?, 1)").bind(`i${n}`, id, `tv:${n}`).run();
+    }
+    const calls = fakeTmdb(routes);
+    expect(await refreshStalest(env)).toBe(1);
+    expect(calls).toEqual(["/tv/6", "/tv/5", "/tv/5/season/1", "/tv/5/season/2"]);
+    const { results } = await env.DB.prepare("SELECT id, name FROM titles ORDER BY id").all();
+    expect(results).toEqual([{ id: "tv:5", name: "A Show" }, { id: "tv:6", name: "Old" }, { id: "tv:7", name: "Old" }]);
+    expect(await refreshStalest(env)).toBe(0);
+    vi.restoreAllMocks();
+    expect(await owner.json(`/api/lists/${id}/items`)).toHaveLength(3);
   });
 });

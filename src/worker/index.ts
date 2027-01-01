@@ -5,6 +5,7 @@ import type { App, Role } from "./app";
 import { createAuth } from "./auth";
 import { acceptInvite, findUsableInvite, hashToken, INVITE_COOKIE, INVITE_TTL_MS, newInviteToken } from "./invites";
 import { items } from "./items";
+import { refreshStalest } from "./refresh";
 
 const app = new Hono<App>();
 
@@ -189,4 +190,9 @@ app.route("/api/lists/:listId", items);
 
 app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async scheduled(_controller, env) {
+    console.log(`Refreshed ${await refreshStalest(env)} titles`);
+  },
+} satisfies ExportedHandler<Env>;

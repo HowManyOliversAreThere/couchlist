@@ -93,7 +93,7 @@ so each one must also work with the previous version.
 ## Data
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability comes from
-JustWatch. TMDB is free for non-commercial use only.
+JustWatch. Each title's details are refreshed about once a week. TMDB is free for non-commercial use only.
 
 ## License
 

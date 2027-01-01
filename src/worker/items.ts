@@ -3,7 +3,7 @@ import { type Item, type Kind, MAX_NOTE, type Service, type Title } from "../sha
 import type { App } from "./app";
 import { fetchTitle, search, TmdbError } from "./tmdb";
 
-const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
+export const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
 
 type TitleRow = {
   id: string;
