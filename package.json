@@ -17,6 +17,8 @@
     "db:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource/shrikhand": "^6.0.0",
     "better-auth": "^1.7.32",
     "hono": "^5.0.7",
     "react": "^19.3.1",

@@ -11,6 +11,11 @@ async function saveShell() {
   const html = await page.clone().text();
   const files = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
   const cache = await caches.open(SHELL);
+  // Fonts are only named inside the stylesheets.
+  for (const sheet of files.filter((file) => file.endsWith(".css"))) {
+    const css = await (await fetch(sheet)).text();
+    files.push(...[...css.matchAll(/url\((\/assets\/[^)]+?\.woff2)\)/g)].map((m) => m[1]));
+  }
   const missing = [];
   for (const file of [...files, ...ICONS]) if (!(await cache.match(file))) missing.push(file);
   await cache.addAll(missing);

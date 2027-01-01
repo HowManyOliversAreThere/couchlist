@@ -1,11 +1,13 @@
 import { type FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
+import type { Item } from "../shared/types";
 import { Add } from "./Add";
 import { ApiError, api, auth, type Role, isOnline, syncAll, type User, useApi, useOnline } from "./api";
 import { Import } from "./Import";
-import { forgetEverything, readEdits, readUser, rememberUser, subscribe } from "./offline";
+import { forgetEverything, itemsPath, readCache, readEdits, readUser, rememberUser, subscribe } from "./offline";
 import { People } from "./People";
-import { ErrorNote, Page, useAction } from "./ui";
+import { CouchScene, ErrorNote, Page, useAction } from "./ui";
+import { Poster } from "./Poster";
 import { Watchlist } from "./Watchlist";
 
 type ListSummary = { id: string; name: string; role: Role; memberCount: number };
@@ -84,7 +86,7 @@ function SignInError() {
 
 function SignIn() {
   return (
-    <Page title="What are we watching?">
+    <Page title="What are we watching?" header={<CouchScene />}>
       <p>One list of movies and shows, shared with the people on your couch.</p>
       <SignInError />
       <GoogleButton />
@@ -172,12 +174,22 @@ function Home({ user }: { user: User }) {
       {!online && <p className="muted">You're offline. Your lists are still here.</p>}
       {online && lists.error && <ErrorNote>Couldn't refresh your lists.</ErrorNote>}
       {lists.data?.length === 0 && <p>You don't have any lists yet. Name your first one below.</p>}
-      <ul>
+      <ul className="tickets">
         {lists.data?.map((l) => (
           <li key={l.id}>
-            <Link href={`/lists/${l.id}`} className="row">
-              <strong>{l.name}</strong>
-              <span className="muted">{l.memberCount === 1 ? "Just you" : `${l.memberCount} people`}</span>
+            <Link href={`/lists/${l.id}`} className="ticket">
+              <span className="facts">
+                <strong>{l.name}</strong>
+                <span>{l.memberCount === 1 ? "Just you" : `${l.memberCount} people`}</span>
+              </span>
+              <span className="fan">
+                {(readCache<Item[]>(itemsPath(l.id)) ?? [])
+                  .filter((i) => i.title?.posterPath && !i.watchedAt)
+                  .slice(0, 3)
+                  .map((i) => (
+                    <Poster key={i.id} path={i.title?.posterPath} />
+                  ))}
+              </span>
             </Link>
           </li>
         ))}
