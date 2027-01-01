@@ -10,7 +10,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await env.DB.batch(["lists", "user", "verification"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
+  await env.DB.batch(["lists", "titles", "user", "verification"].map((t) => env.DB.prepare(`DELETE FROM ${t}`)));
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -235,5 +235,138 @@ describe("list access", () => {
     for (const origin of ["https://evil.test", null]) {
       expect((await owner.fetch("/api/lists", "POST", { name: "x" }, origin)).status).toBe(403);
     }
+  });
+});
+
+describe("items", () => {
+  /** Fakes TMDB by path and records what was requested. */
+  function fakeTmdb(routes: Record<string, unknown>) {
+    const calls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      expect(url.origin).toBe("https://api.themoviedb.org");
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-tmdb-token");
+      const path = url.pathname.slice(2);
+      calls.push(path);
+      return path in routes ? Response.json(routes[path]) : new Response("{}", { status: 404 });
+    });
+    return calls;
+  }
+
+  const netflix = { provider_id: 8, provider_name: "Netflix" };
+  const iview = { provider_id: 9, provider_name: "ABC iview" };
+  const show = {
+    id: 5,
+    name: "A Show",
+    first_air_date: "2020-02-01",
+    poster_path: "/p.jpg",
+    overview: "Things happen.",
+    vote_count: 10,
+    vote_average: 7.5,
+    episode_run_time: [],
+    seasons: [
+      { season_number: 0, episode_count: 3 },
+      { season_number: 1, episode_count: 2 },
+      { season_number: 2, episode_count: 1 },
+    ],
+    "watch/providers": { results: { AU: { flatrate: [netflix], ads: [netflix, iview], rent: [iview] }, US: { rent: [netflix] } } },
+  };
+  const routes = {
+    "/tv/5": show,
+    "/tv/5/season/1": { episodes: [{ runtime: 20 }, { runtime: 31 }] },
+    "/tv/5/season/2": { episodes: [{ runtime: 40 }, { runtime: null }] },
+  };
+
+  it("adds a show with its average episode length and local services, once", async () => {
+    const { owner, id } = await ownerWithList();
+    const calls = fakeTmdb(routes);
+    expect((await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "tv", tmdbId: 5, note: " nice " })).status).toBe(201);
+    expect(calls).not.toContain("/tv/5/season/0");
+    const again = await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "tv", tmdbId: 5 });
+    expect(await again.json()).toEqual({ added: false });
+    expect(calls).toHaveLength(3);
+
+    const items = await owner.json(`/api/lists/${id}/items`);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: "tv", name: "A Show", note: "nice", addedBy: "owner", watchedAt: null });
+    expect(items[0].title).toMatchObject({
+      tmdbId: 5,
+      year: 2020,
+      runtime: 30,
+      rating: 7.5,
+      services: [
+        { id: 8, name: "Netflix", free: false },
+        { id: 9, name: "ABC iview", free: true },
+      ],
+    });
+  });
+
+  it("keeps plain entries, ignoring repeats that differ only in case", async () => {
+    const { owner, id } = await ownerWithList();
+    for (const name of ["Mystery Film", "mystery film "]) {
+      await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "movie", name });
+    }
+    const items = await owner.json(`/api/lists/${id}/items`);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ name: "Mystery Film", title: null });
+  });
+
+  it("marks as watched, unmarks and removes", async () => {
+    const { owner, id } = await ownerWithList();
+    await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "movie", name: "X" });
+    const first = async () => (await owner.json(`/api/lists/${id}/items`))[0];
+    const path = `/api/lists/${id}/items/${(await first()).id}`;
+    expect((await owner.fetch(path, "PATCH", { watched: true })).status).toBe(204);
+    expect((await first()).watchedAt).toBeGreaterThan(0);
+    await owner.fetch(path, "PATCH", { watched: false });
+    expect((await first()).watchedAt).toBeNull();
+    expect((await owner.fetch(path, "PATCH", { watched: "yes" })).status).toBe(400);
+    expect((await owner.fetch(path, "DELETE")).status).toBe(204);
+    expect(await first()).toBeUndefined();
+  });
+
+  it("searches movies and shows together", async () => {
+    const { owner, id } = await ownerWithList();
+    fakeTmdb({
+      "/search/movie": { results: [{ id: 1, title: "M", original_title: "Em", release_date: "", poster_path: null }] },
+      "/search/tv": { results: [{ id: 2, name: "T", first_air_date: "1999-01-01", poster_path: "/t.jpg", vote_count: 3 }] },
+    });
+    expect(await owner.json(`/api/lists/${id}/search?q=m`)).toMatchObject([
+      { kind: "movie", tmdbId: 1, name: "M", originalName: "Em", year: null },
+      { kind: "tv", tmdbId: 2, name: "T", originalName: "T", year: 1999, votes: 3 },
+    ]);
+  });
+
+  it("rejects bad input and reports TMDB problems", async () => {
+    const { owner, id } = await ownerWithList();
+    fakeTmdb({});
+    for (const body of [null, {}, { kind: "book", name: "x" }, { kind: "tv" }, { kind: "tv", tmdbId: "5" }, { kind: "tv", tmdbId: -1 }]) {
+      expect((await owner.fetch(`/api/lists/${id}/items`, "POST", body)).status).toBe(400);
+    }
+    expect((await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "tv", tmdbId: 404 })).status).toBe(404);
+    vi.restoreAllMocks();
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("", { status: 500 }));
+    expect((await owner.fetch(`/api/lists/${id}/search?q=x`)).status).toBe(502);
+  });
+
+  it("is closed to non-members, and one list cannot touch another's items", async () => {
+    const { owner, id } = await ownerWithList();
+    await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "movie", name: "X" });
+    const [item] = await owner.json(`/api/lists/${id}/items`);
+    const other = new Browser();
+    await other.signIn("second@example.com");
+    const theirs = (await other.json("/api/lists", "POST", { name: "Theirs" })).id;
+    for (const [method, path] of [
+      ["GET", "items"],
+      ["POST", "items"],
+      ["GET", "search?q=x"],
+      ["GET", "titles/movie/1"],
+      ["DELETE", `items/${item.id}`],
+    ] as const) {
+      expect((await other.fetch(`/api/lists/${id}/${path}`, method)).status, `${method} ${path}`).toBe(404);
+    }
+    expect((await other.fetch(`/api/lists/${theirs}/items/${item.id}`, "PATCH", { watched: true })).status).toBe(404);
+    await other.fetch(`/api/lists/${theirs}/items/${item.id}`, "DELETE");
+    expect(await owner.json(`/api/lists/${id}/items`)).toHaveLength(1);
   });
 });

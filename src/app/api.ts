@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 
 export const auth = createAuthClient();
 
+export type User = { id: string; name: string; email: string };
+export type Role = "owner" | "admin";
+
 export class ApiError extends Error {
   constructor(
     public status: number,

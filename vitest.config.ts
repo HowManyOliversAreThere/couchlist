@@ -13,6 +13,7 @@ export default defineConfig(async () => ({
           BETTER_AUTH_SECRET: "test-only-secret-that-is-long-enough-0123456789",
           GOOGLE_CLIENT_ID: "test-client-id",
           GOOGLE_CLIENT_SECRET: "test-client-secret",
+          TMDB_TOKEN: "test-tmdb-token",
         },
       },
     }),

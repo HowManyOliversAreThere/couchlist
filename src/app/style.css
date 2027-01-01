@@ -152,3 +152,152 @@ footer {
   justify-content: space-between;
   margin-top: 2.5rem;
 }
+
+/* Lists of titles */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.toolbar a:not(.button) {
+  padding: 0.75rem 0;
+}
+
+.toolbar button:not(.quiet) {
+  width: auto;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.segments {
+  display: flex;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.segments button {
+  border-radius: 0;
+}
+
+.segments button[aria-pressed="false"] {
+  background: none;
+  color: var(--accent);
+}
+
+.segments button:focus-visible {
+  outline-offset: -4px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 400;
+}
+
+input[type="checkbox"] {
+  flex: none;
+  width: 1.4rem;
+  min-height: 1.4rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  font-weight: 400;
+}
+
+button.item {
+  min-height: 0;
+  padding: 0.5rem 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.poster {
+  flex: none;
+  width: 3.5rem;
+  height: 5.25rem;
+  border-radius: 0.25rem;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  padding-bottom: 1rem;
+}
+
+.details p {
+  margin: 0 0 0.75rem;
+}
+
+.details .toolbar {
+  margin-bottom: 0;
+}
+
+textarea {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.sticky {
+  position: sticky;
+  bottom: 0;
+  margin-top: 1rem;
+  padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+
+.small {
+  font-size: 0.8rem;
+}

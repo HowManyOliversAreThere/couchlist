@@ -1,11 +1,10 @@
 import { Hono } from "hono";
 import { deleteCookie, setCookie } from "hono/cookie";
 import { createMiddleware } from "hono/factory";
-import { createAuth, type SessionUser } from "./auth";
+import type { App, Role } from "./app";
+import { createAuth } from "./auth";
 import { acceptInvite, findUsableInvite, hashToken, INVITE_COOKIE, INVITE_TTL_MS, newInviteToken } from "./invites";
-
-type Role = "owner" | "admin";
-type App = { Bindings: Env; Variables: { user: SessionUser; role: Role } };
+import { items } from "./items";
 
 const app = new Hono<App>();
 
@@ -172,6 +171,8 @@ app.delete("/api/lists/:listId/invites/:inviteId", async (c) => {
     .run();
   return c.body(null, 204);
 });
+
+app.route("/api/lists/:listId", items);
 
 app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
 

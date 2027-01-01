@@ -42,8 +42,9 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: |
-          names=(APP_URL CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN ALLOWED_EMAILS BETTER_AUTH_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET)
+          names=(APP_URL CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN ALLOWED_EMAILS BETTER_AUTH_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET TMDB_TOKEN)
           missing=()
           for name in "${names[@]}"; do
             [ -n "${!name}" ] || missing+=("$name")
@@ -77,6 +78,7 @@ jobs:
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
         run: |
           trap 'rm -f "$RUNNER_TEMP/secrets.json"' EXIT
           node scripts/prepare-deploy.mjs "$RUNNER_TEMP/secrets.json"

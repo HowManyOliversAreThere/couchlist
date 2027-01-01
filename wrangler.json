@@ -29,7 +29,8 @@
       "ALLOWED_EMAILS",
       "BETTER_AUTH_SECRET",
       "GOOGLE_CLIENT_ID",
-      "GOOGLE_CLIENT_SECRET"
+      "GOOGLE_CLIENT_SECRET",
+      "TMDB_TOKEN"
     ]
   },
   "observability": {

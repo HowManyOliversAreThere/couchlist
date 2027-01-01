@@ -1,18 +1,13 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
-import { ApiError, api, auth, useApi } from "./api";
+import { Add } from "./Add";
+import { ApiError, api, auth, type Role, type User, useApi } from "./api";
+import { Import } from "./Import";
+import { People } from "./People";
+import { ErrorNote, Page, useAction } from "./ui";
+import { Watchlist } from "./Watchlist";
 
-type User = { id: string; name: string; email: string };
-type Role = "owner" | "admin";
 type ListSummary = { id: string; name: string; role: Role; memberCount: number };
-type ListDetail = {
-  id: string;
-  name: string;
-  role: Role;
-  members: (User & { role: Role })[];
-  invites: { id: string; invitedBy: string; expiresAt: number }[];
-};
-
 export function App() {
   const session = auth.useSession();
   if (session.isPending) return <Page>Loading…</Page>;
@@ -20,7 +15,10 @@ export function App() {
   return (
     <Switch>
       <Route path="/invite/:token">{({ token }) => <Invite key={token} token={token} user={user} />}</Route>
-      <Route path="/lists/:id">{({ id }) => (user ? <List key={id} id={id} user={user} /> : <SignIn />)}</Route>
+      <Route path="/lists/:id">{({ id }) => (user ? <Watchlist key={id} id={id} /> : <SignIn />)}</Route>
+      <Route path="/lists/:id/add">{({ id }) => (user ? <Add key={id} id={id} /> : <SignIn />)}</Route>
+      <Route path="/lists/:id/import">{({ id }) => (user ? <Import key={id} id={id} /> : <SignIn />)}</Route>
+      <Route path="/lists/:id/people">{({ id }) => (user ? <People key={id} id={id} user={user} /> : <SignIn />)}</Route>
       <Route path="/">{user ? <Home user={user} /> : <SignIn />}</Route>
       <Route>
         <Page title="Page not found">
@@ -29,43 +27,6 @@ export function App() {
       </Route>
     </Switch>
   );
-}
-
-function Page({ title, back, children }: { title?: string; back?: boolean; children: ReactNode }) {
-  return (
-    <main>
-      <nav>{back ? <Link href="/">‹ All lists</Link> : <span className="brand">Couchlist</span>}</nav>
-      {title && <h1>{title}</h1>}
-      {children}
-    </main>
-  );
-}
-
-function ErrorNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="error" role="alert">
-      {children}
-    </p>
-  );
-}
-
-/** Runs an action, tracking whether it is busy and whether it failed. */
-function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await action();
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const error = failed && <ErrorNote>That didn't work. Check your connection and try again.</ErrorNote>;
-  return { busy, run, error };
 }
 
 const SIGN_IN_ERRORS: Record<string, string> = {
@@ -198,147 +159,10 @@ function Home({ user }: { user: User }) {
           Sign out
         </button>
       </footer>
-    </Page>
-  );
-}
-
-function List({ id, user }: { id: string; user: User }) {
-  const list = useApi<ListDetail>(`/lists/${id}`);
-  const [, navigate] = useLocation();
-  const [link, setLink] = useState<string>();
-  const [copied, setCopied] = useState(false);
-  const { busy, run, error } = useAction();
-
-  if (list.error) {
-    return (
-      <Page back title="Couldn't open this list">
-        <p>It may have been deleted, or you may no longer be a member.</p>
-      </Page>
-    );
-  }
-  if (!list.data) return <Page back>Loading…</Page>;
-  const { name, role, members, invites } = list.data;
-  const isOwner = role === "owner";
-
-  const invite = () =>
-    run(async () => {
-      const { url } = await api<{ url: string }>(`/lists/${id}/invites`, "POST");
-      setLink(url);
-      setCopied(false);
-      await list.reload();
-    });
-
-  const share = () =>
-    run(async () => {
-      if (navigator.share) {
-        // Closing the share sheet rejects with AbortError, which is not a failure.
-        await navigator.share({ title: `Join “${name}” on Couchlist`, url: link }).catch((e: Error) => {
-          if (e.name !== "AbortError") throw e;
-        });
-      } else {
-        await navigator.clipboard.writeText(link!);
-        setCopied(true);
-      }
-    });
-
-  const rename = () => {
-    const next = window.prompt("Rename list", name)?.trim();
-    if (next && next !== name) run(async () => (await api(`/lists/${id}`, "PATCH", { name: next }), list.reload()));
-  };
-
-  const removeMember = (memberId: string, question: string) => {
-    if (!window.confirm(question)) return;
-    run(async () => {
-      await api(`/lists/${id}/members/${memberId}`, "DELETE");
-      if (memberId === user.id) navigate("/");
-      else await list.reload();
-    });
-  };
-
-  const deleteList = () => {
-    if (!window.confirm(`Delete “${name}” for everyone? This can't be undone.`)) return;
-    run(async () => {
-      await api(`/lists/${id}`, "DELETE");
-      navigate("/");
-    });
-  };
-
-  return (
-    <Page back title={name}>
-      <p>Movies and shows are coming next. For now you can get everyone on the list.</p>
-
-      <h2>People</h2>
-      <ul>
-        {members.map((m) => (
-          <li key={m.id} className="row">
-            <span>
-              <strong>{m.id === user.id ? `${m.name} (you)` : m.name}</strong>
-              <br />
-              <span className="muted">{m.role === "owner" ? "Owner" : "Admin"}</span>
-            </span>
-            {isOwner && m.id !== user.id && (
-              <button className="quiet" disabled={busy} onClick={() => removeMember(m.id, `Remove ${m.name} from “${name}”?`)}>
-                Remove
-              </button>
-            )}
-          </li>
-        ))}
-        {invites.map((i) => (
-          <li key={i.id} className="row">
-            <span>
-              <strong>Unused invite</strong>
-              <br />
-              <span className="muted">
-                From {i.invitedBy}, expires {new Date(i.expiresAt).toLocaleDateString()}
-              </span>
-            </span>
-            <button
-              className="quiet"
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await api(`/lists/${id}/invites/${i.id}`, "DELETE");
-                  setLink(undefined);
-                  await list.reload();
-                })
-              }
-            >
-              Cancel
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      {link ? (
-        <div className="panel">
-          <label htmlFor="link">Invite link</label>
-          <input id="link" readOnly value={link} onFocus={(e) => e.target.select()} />
-          <button disabled={busy} onClick={share}>
-            {copied ? "Copied" : "share" in navigator ? "Share link" : "Copy link"}
-          </button>
-          <p className="muted">Works for one person, for 7 days. You won't be able to see it again after leaving this page.</p>
-        </div>
-      ) : (
-        <button disabled={busy} onClick={invite}>
-          Invite someone
-        </button>
-      )}
-      {error}
-
-      <footer>
-        <button className="quiet" disabled={busy} onClick={rename}>
-          Rename list
-        </button>
-        {isOwner ? (
-          <button className="quiet danger" disabled={busy} onClick={deleteList}>
-            Delete list
-          </button>
-        ) : (
-          <button className="quiet danger" disabled={busy} onClick={() => removeMember(user.id, `Leave “${name}”?`)}>
-            Leave list
-          </button>
-        )}
-      </footer>
+      <p className="muted small">
+        This product uses the <a href="https://www.themoviedb.org">TMDB</a> API but is not endorsed or certified by TMDB. Streaming
+        availability by <a href="https://www.justwatch.com">JustWatch</a>.
+      </p>
     </Page>
   );
 }

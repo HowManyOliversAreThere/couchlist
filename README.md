@@ -2,7 +2,8 @@
 
 A shared movie and TV watchlist for your household, built for phones.
 
-**Status:** early. Google sign-in, lists and invite links work. Adding movies and shows is next.
+**Status:** early. You can share lists, search for and add movies and shows, import a pasted list, and mark
+things as watched. Filters, sorting and a daily refresh of streaming availability are next.
 
 It runs on Cloudflare's free tier: a Worker (Hono) serves the API and a React app, and data lives in D1.
 
@@ -54,6 +55,7 @@ to `main`, then add:
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Shown in the Cloudflare dashboard |
 | Secret | `GOOGLE_CLIENT_ID` | From step 1 |
 | Secret | `GOOGLE_CLIENT_SECRET` | From step 1 |
+| Secret | `TMDB_TOKEN` | The long **API Read Access Token** from your [TMDB API settings](https://www.themoviedb.org/settings/api) |
 | Secret | `BETTER_AUTH_SECRET` | Output of `openssl rand -base64 32` |
 | Secret | `ALLOWED_EMAILS` | Comma-separated emails, or `*` to let anyone sign up |
 
@@ -79,6 +81,11 @@ npm run typecheck
 
 Database changes go in a new numbered file in `migrations/`. They're applied before the new code is live,
 so each one must also work with the previous version.
+
+## Data
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability comes from
+JustWatch. TMDB is free for non-commercial use only.
 
 ## License
 
