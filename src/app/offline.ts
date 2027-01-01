@@ -3,7 +3,8 @@ import type { Item } from "../shared/types";
 // Everything here lives in localStorage so the lists open instantly and work offline.
 // Edits go into an outbox first and are applied on top of the last copy from the server.
 
-export type Edit = { id: string; listId: string; itemId: string; change: { watched: boolean; at: number } | "remove" };
+export type Change = { watchedAt?: number | null; note?: string };
+export type Edit = { id: string; listId: string; itemId: string; change: Change | "remove" };
 
 const CACHE = "cache:";
 const OUTBOX = "outbox";
@@ -55,9 +56,15 @@ export const writeCache = (path: string, value: unknown) => write(CACHE + path, 
 const NO_EDITS: Edit[] = [];
 export const readEdits = () => read<Edit[]>(OUTBOX) ?? NO_EDITS;
 
-/** Queues an edit. A newer edit to the same item replaces the older one. */
+/** Adds an edit to the queue, combining it with any earlier one for the same item. */
+export function mergeEdit(edits: Edit[], edit: Edit): Edit[] {
+  const earlier = edits.find((e) => e.itemId === edit.itemId)?.change;
+  const change = edit.change === "remove" || earlier === "remove" ? "remove" : { ...earlier, ...edit.change };
+  return [...edits.filter((e) => e.itemId !== edit.itemId), { ...edit, change }];
+}
+
 export function queueEdit(edit: Omit<Edit, "id">) {
-  write(OUTBOX, [...readEdits().filter((e) => e.itemId !== edit.itemId), { ...edit, id: crypto.randomUUID() }]);
+  write(OUTBOX, mergeEdit(readEdits(), { ...edit, id: crypto.randomUUID() }));
 }
 
 export function applyEdits(items: Item[], edits: Edit[]): Item[] {
@@ -65,7 +72,14 @@ export function applyEdits(items: Item[], edits: Edit[]): Item[] {
   return items.flatMap((item) => {
     const change = byItem.get(item.id);
     if (!change) return [item];
-    return change === "remove" ? [] : [{ ...item, watchedAt: change.watched ? change.at : null }];
+    if (change === "remove") return [];
+    return [
+      {
+        ...item,
+        watchedAt: change.watchedAt === undefined ? item.watchedAt : change.watchedAt,
+        note: change.note === undefined ? item.note : change.note.trim() || null,
+      },
+    ];
   });
 }
 

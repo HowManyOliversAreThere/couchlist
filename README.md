@@ -86,7 +86,7 @@ so each one must also work with the previous version.
 
 - The service worker (`public/sw.js`) keeps the app itself and the posters you've seen.
 - List data is saved in `localStorage` (`src/app/offline.ts`) and refreshed whenever the app is opened.
-- Marking as watched and removing work offline and sync later. If two people change the same title, the last
+- Marking as watched, editing notes and removing work offline and sync later. If two people change the same title, the last
   change to sync wins. Everything else needs a connection.
 
 ## Data

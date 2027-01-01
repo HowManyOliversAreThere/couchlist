@@ -1,3 +1,5 @@
+export const MAX_NOTE = 500;
+
 export type Kind = "movie" | "tv";
 export type Service = { id: number; name: string; free: boolean };
 

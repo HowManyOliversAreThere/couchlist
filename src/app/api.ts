@@ -112,7 +112,10 @@ async function drain() {
     const path = `${itemsPath(edit.listId)}/${edit.itemId}`;
     try {
       if (edit.change === "remove") await api(path, "DELETE");
-      else await api(path, "PATCH", { watched: edit.change.watched });
+      else {
+        const { watchedAt, note } = edit.change;
+        await api(path, "PATCH", { watched: watchedAt === undefined ? undefined : watchedAt !== null, note });
+      }
       settleEdit(edit);
     } catch (e) {
       const status = e instanceof ApiError ? e.status : 0;

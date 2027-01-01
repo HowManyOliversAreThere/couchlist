@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import type { Item, Kind } from "../shared/types";
+import { type Item, type Kind, MAX_NOTE } from "../shared/types";
 import { ApiError, editItem, useApi, useItems, useOnline } from "./api";
 import { Facts, Poster } from "./Poster";
 import { ErrorNote, Page } from "./ui";
@@ -81,16 +81,17 @@ function ItemRow({ listId, item }: { listId: string; item: Item }) {
         <span className="facts">
           <strong>{item.name}</strong>
           {item.title ? <Facts title={item.title} /> : <span className="muted">No details found</span>}
+          {item.note && !open && <span className="note">{item.note}</span>}
         </span>
       </button>
       {open && (
         <div className="details">
           {item.title?.overview && <p>{item.title.overview}</p>}
-          {item.note && <p className="muted">Note: {item.note}</p>}
           {item.addedBy && <p className="muted">Added by {item.addedBy}</p>}
+          <Note key={item.note} listId={listId} item={item} />
           <div className="toolbar">
             <button
-              onClick={() => editItem({ listId, itemId: item.id, change: { watched: !item.watchedAt, at: Date.now() } })}
+              onClick={() => editItem({ listId, itemId: item.id, change: { watchedAt: item.watchedAt ? null : Date.now() } })}
             >
               {item.watchedAt ? "Mark unwatched" : "Mark watched"}
             </button>
@@ -106,5 +107,22 @@ function ItemRow({ listId, item }: { listId: string; item: Item }) {
         </div>
       )}
     </li>
+  );
+}
+
+function Note({ listId, item }: { listId: string; item: Item }) {
+  const saved = item.note ?? "";
+  const [text, setText] = useState(saved);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        editItem({ listId, itemId: item.id, change: { note: text.trim() } });
+      }}
+    >
+      <label htmlFor={`note-${item.id}`}>Note</label>
+      <textarea id={`note-${item.id}`} rows={2} maxLength={MAX_NOTE} value={text} onChange={(e) => setText(e.target.value)} />
+      {text.trim() !== saved && <button>Save note</button>}
+    </form>
   );
 }

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { Item, Kind, Service, Title } from "../shared/types";
+import { type Item, type Kind, MAX_NOTE, type Service, type Title } from "../shared/types";
 import type { App } from "./app";
 import { fetchTitle, search, TmdbError } from "./tmdb";
 
@@ -142,7 +142,7 @@ items.post("/items", async (c) => {
       kind,
       title?.id ?? null,
       title ? null : name,
-      readText(body?.note, 500),
+      readText(body?.note, MAX_NOTE),
       c.get("user").id,
       Date.now(),
     )
@@ -150,11 +150,22 @@ items.post("/items", async (c) => {
   return c.json({ added: meta.changes > 0 }, meta.changes > 0 ? 201 : 200);
 });
 
+// Body: { watched?, note? }. An empty note clears it.
 items.patch("/items/:itemId", async (c) => {
-  const body = (await c.req.json().catch(() => null)) as { watched?: unknown } | null;
-  if (typeof body?.watched !== "boolean") return c.json({ error: "invalid_item" }, 400);
-  const { meta } = await c.env.DB.prepare("UPDATE list_items SET watched_at = ? WHERE id = ? AND list_id = ?")
-    .bind(body.watched ? Date.now() : null, c.req.param("itemId"), c.req.param("listId")!)
+  const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+  const sets: string[] = [];
+  const values: (string | number | null)[] = [];
+  if (typeof body?.watched === "boolean") {
+    sets.push("watched_at = ?");
+    values.push(body.watched ? Date.now() : null);
+  }
+  if (typeof body?.note === "string") {
+    sets.push("note = ?");
+    values.push(readText(body.note, MAX_NOTE));
+  }
+  if (!sets.length) return c.json({ error: "invalid_item" }, 400);
+  const { meta } = await c.env.DB.prepare(`UPDATE list_items SET ${sets.join(", ")} WHERE id = ? AND list_id = ?`)
+    .bind(...values, c.req.param("itemId"), c.req.param("listId")!)
     .run();
   return meta.changes ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
 });

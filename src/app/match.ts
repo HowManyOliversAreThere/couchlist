@@ -143,6 +143,15 @@ export function formatLength(kind: Kind, minutes: number | null): string | null 
   return [h && `${h}h`, m && `${m}m`].filter(Boolean).join(" ");
 }
 
+const SERVICE_HINT =
+  /^(netflix|disney ?\+?|(amazon )?prime( video)?|sbs|abc|iview|stan|binge|(hbo ?)?max|apple( ?tv)?\+?|paramount ?\+?|britbox|foxtel|7|7plus|9now|10)$/i;
+
+/** The part of a hint worth keeping as a note. Service names are dropped: the app shows live ones. */
+export function noteFromHint(hint: string): string | undefined {
+  const kept = hint.split(",").map((part) => part.trim()).filter((part) => part && !SERVICE_HINT.test(part));
+  return kept.join(", ") || undefined;
+}
+
 /** Runs work over items a few at a time. */
 export async function eachLimit<T>(items: T[], limit: number, work: (item: T) => Promise<void>) {
   const queue = [...items];

@@ -1,14 +1,24 @@
 import { expect, it } from "vitest";
-import { applyEdits } from "../src/app/offline";
+import { applyEdits, type Change, mergeEdit } from "../src/app/offline";
 import type { Item } from "../src/shared/types";
 
 const item = (id: string, watchedAt: number | null = null): Item => ({
   id, watchedAt, kind: "movie", title: null, name: id, note: null, addedBy: null, addedAt: 1,
 });
-const edit = (itemId: string, change: { watched: boolean; at: number } | "remove") => ({ id: itemId, listId: "l", itemId, change });
+const edit = (itemId: string, change: Change | "remove") => ({ id: itemId, listId: "l", itemId, change });
 
 it("lays waiting edits over the saved list", () => {
   const items = [item("a"), item("b", 5), item("c"), item("d")];
-  const edits = [edit("a", { watched: true, at: 9 }), edit("b", { watched: false, at: 9 }), edit("c", "remove"), edit("gone", "remove")];
-  expect(applyEdits(items, edits).map((i) => [i.id, i.watchedAt])).toEqual([["a", 9], ["b", null], ["d", null]]);
+  const edits = [edit("a", { watchedAt: 9 }), edit("b", { watchedAt: null, note: " hi " }), edit("c", "remove"), edit("gone", "remove")];
+  expect(applyEdits(items, edits).map((i) => [i.id, i.watchedAt, i.note])).toEqual([
+    ["a", 9, null],
+    ["b", null, "hi"],
+    ["d", null, null],
+  ]);
+});
+
+it("combines edits to the same item, and removal wins", () => {
+  const noted = mergeEdit([edit("a", { watchedAt: 9 })], edit("a", { note: "x" }));
+  expect(noted.map((e) => e.change)).toEqual([{ watchedAt: 9, note: "x" }]);
+  expect(mergeEdit(noted, edit("a", "remove")).map((e) => e.change)).toEqual(["remove"]);
 });

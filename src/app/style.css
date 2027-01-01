@@ -301,3 +301,13 @@ progress {
 .small {
   font-size: 0.8rem;
 }
+
+.note {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.details form {
+  margin-bottom: 1rem;
+}

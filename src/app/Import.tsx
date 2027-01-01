@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import type { SearchResult, Title } from "../shared/types";
 import { ResultFacts, useSearch } from "./Add";
 import { api, useItems } from "./api";
-import { eachLimit, type Entry, hintNamesService, parseNote, rank } from "./match";
+import { eachLimit, type Entry, hintNamesService, noteFromHint, parseNote, rank } from "./match";
 import { Facts, Poster } from "./Poster";
 import { ErrorNote, Page } from "./ui";
 
@@ -100,7 +100,7 @@ export function Import({ id }: { id: string }) {
       try {
         await api(`/lists/${id}/items`, "POST", {
           ...(choice ? { kind: choice.kind, tmdbId: choice.tmdbId } : { kind: entry.kind ?? "movie", name: entry.title }),
-          note: entry.hint || undefined,
+          note: noteFromHint(entry.hint),
         });
         setRows((all) => all.filter((r) => r.key !== row.key));
       } catch {

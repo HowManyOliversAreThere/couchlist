@@ -311,7 +311,7 @@ describe("items", () => {
     expect(items[0]).toMatchObject({ name: "Mystery Film", title: null });
   });
 
-  it("marks as watched, unmarks and removes", async () => {
+  it("marks as watched, edits the note and removes", async () => {
     const { owner, id } = await ownerWithList();
     await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "movie", name: "X" });
     const first = async () => (await owner.json(`/api/lists/${id}/items`))[0];
@@ -321,6 +321,10 @@ describe("items", () => {
     await owner.fetch(path, "PATCH", { watched: false });
     expect((await first()).watchedAt).toBeNull();
     expect((await owner.fetch(path, "PATCH", { watched: "yes" })).status).toBe(400);
+    await owner.fetch(path, "PATCH", { note: " Good on a plane " });
+    expect(await first()).toMatchObject({ note: "Good on a plane", watchedAt: null });
+    await owner.fetch(path, "PATCH", { note: "" });
+    expect((await first()).note).toBeNull();
     expect((await owner.fetch(path, "DELETE")).status).toBe(204);
     expect(await first()).toBeUndefined();
   });

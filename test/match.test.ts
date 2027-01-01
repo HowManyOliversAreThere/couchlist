@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLength, hintNamesService, parseNote, rank, serviceNames } from "../src/app/match";
+import { formatLength, hintNamesService, noteFromHint, parseNote, rank, serviceNames } from "../src/app/match";
 import type { Kind, SearchResult } from "../src/shared/types";
 
 const result = (kind: Kind, name: string, votes = 500, popularity = 5): SearchResult => ({
@@ -67,6 +67,12 @@ describe("display", () => {
     expect(serviceNames(services)).toEqual(["Netflix", "Disney+", "ABC iview"]);
     for (const hint of ["Disney +", "ABC,", "Aussie, netflix"]) expect(hintNamesService(hint, services)).toBe(true);
     for (const hint of ["", "Stan", "Japanese film"]) expect(hintNamesService(hint, services)).toBe(false);
+  });
+  it("keeps comments but not service names as notes", () => {
+    const hints = ["Netflix", "Disney +", "ABC,", "HBO Max", "7", "Aussie, SBS", "interesting watch, but background movie", ""];
+    expect(hints.map(noteFromHint)).toEqual([
+      undefined, undefined, undefined, undefined, undefined, "Aussie", "interesting watch, but background movie", undefined,
+    ]);
   });
   it("formats lengths", () => {
     expect([formatLength("movie", 102), formatLength("movie", 120), formatLength("movie", 45), formatLength("tv", 65), formatLength("tv", null)]).toEqual([
