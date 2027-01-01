@@ -1,33 +1,42 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import type { Item, Kind } from "../shared/types";
-import { api, useApi } from "./api";
+import { ApiError, editItem, useApi, useItems, useOnline } from "./api";
 import { Facts, Poster } from "./Poster";
-import { ErrorNote, Page, useAction } from "./ui";
+import { ErrorNote, Page } from "./ui";
 
 const HOME = { href: "/", label: "All lists" };
 
 export function Watchlist({ id }: { id: string }) {
   const list = useApi<{ name: string }>(`/lists/${id}`);
-  const items = useApi<Item[]>(`/lists/${id}/items`);
+  const items = useItems(id);
+  const online = useOnline();
   const [kind, setKind] = useState<Kind>("movie");
   const [watched, setWatched] = useState(false);
 
   const failed = list.error ?? items.error;
-  if (failed && !items.data) {
+  if (failed instanceof ApiError && failed.status === 404) {
     return (
       <Page back={HOME} title="Couldn't open this list">
         <p>It may have been deleted, or you may no longer be a member.</p>
       </Page>
     );
   }
-  if (!list.data || !items.data) return <Page back={HOME}>Loading…</Page>;
+  if (!list.data || !items.data) {
+    return <Page back={HOME}>{failed ? <ErrorNote>This list isn't saved on this phone yet. Connect to open it.</ErrorNote> : "Loading…"}</Page>;
+  }
 
   const count = (k: Kind) => items.data!.filter((i) => i.kind === k && !!i.watchedAt === watched).length;
   const visible = items.data.filter((i) => i.kind === kind && !!i.watchedAt === watched);
 
   return (
     <Page back={HOME} title={list.data.name}>
+      {(!online || items.pending > 0) && (
+        <p className="muted" role="status">
+          {!online && "You're offline. This is your last saved copy. "}
+          {items.pending > 0 && `${items.pending} ${items.pending === 1 ? "change" : "changes"} waiting to sync.`}
+        </p>
+      )}
       <div className="toolbar">
         <Link href={`/lists/${id}/add`} className="button">
           Add
@@ -55,18 +64,16 @@ export function Watchlist({ id }: { id: string }) {
       )}
       <ul>
         {visible.map((item) => (
-          <ItemRow key={item.id} listId={id} item={item} onChange={items.reload} />
+          <ItemRow key={item.id} listId={id} item={item} />
         ))}
       </ul>
-      {failed && <ErrorNote>Couldn't refresh this list.</ErrorNote>}
+      {online && failed && <ErrorNote>Couldn't refresh this list.</ErrorNote>}
     </Page>
   );
 }
 
-function ItemRow({ listId, item, onChange }: { listId: string; item: Item; onChange: () => Promise<void> }) {
+function ItemRow({ listId, item }: { listId: string; item: Item }) {
   const [open, setOpen] = useState(false);
-  const { busy, run, error } = useAction();
-  const path = `/lists/${listId}/items/${item.id}`;
   return (
     <li>
       <button className="item" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -83,22 +90,19 @@ function ItemRow({ listId, item, onChange }: { listId: string; item: Item; onCha
           {item.addedBy && <p className="muted">Added by {item.addedBy}</p>}
           <div className="toolbar">
             <button
-              disabled={busy}
-              onClick={() => run(async () => (await api(path, "PATCH", { watched: !item.watchedAt }), onChange()))}
+              onClick={() => editItem({ listId, itemId: item.id, change: { watched: !item.watchedAt, at: Date.now() } })}
             >
               {item.watchedAt ? "Mark unwatched" : "Mark watched"}
             </button>
             <button
               className="quiet danger"
-              disabled={busy}
               onClick={() => {
-                if (window.confirm(`Remove “${item.name}” from this list?`)) run(async () => (await api(path, "DELETE"), onChange()));
+                if (window.confirm(`Remove “${item.name}” from this list?`)) editItem({ listId, itemId: item.id, change: "remove" });
               }}
             >
               Remove
             </button>
           </div>
-          {error}
         </div>
       )}
     </li>

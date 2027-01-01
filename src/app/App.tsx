@@ -1,8 +1,9 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { Add } from "./Add";
-import { ApiError, api, auth, type Role, type User, useApi } from "./api";
+import { ApiError, api, auth, type Role, isOnline, syncAll, type User, useApi, useOnline } from "./api";
 import { Import } from "./Import";
+import { forgetEverything, readEdits, readUser, rememberUser, subscribe } from "./offline";
 import { People } from "./People";
 import { ErrorNote, Page, useAction } from "./ui";
 import { Watchlist } from "./Watchlist";
@@ -10,8 +11,29 @@ import { Watchlist } from "./Watchlist";
 type ListSummary = { id: string; name: string; role: Role; memberCount: number };
 export function App() {
   const session = auth.useSession();
-  if (session.isPending) return <Page>Loading…</Page>;
-  const user = session.data?.user;
+  const signedIn = session.data?.user;
+  // Until the server answers, or if it can't be reached, trust the last person signed in here.
+  const user: User | undefined = signedIn ?? (session.isPending || session.error ? readUser() : undefined);
+  const userId = user?.id;
+  useEffect(() => {
+    if (signedIn) rememberUser(signedIn);
+    if (!userId) return;
+    const sync = () => {
+      if (document.visibilityState === "visible") void syncAll();
+    };
+    sync();
+    const retry = setInterval(() => {
+      if (!isOnline() || readEdits().length) sync();
+    }, 20_000);
+    window.addEventListener("online", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(retry);
+      window.removeEventListener("online", sync);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [signedIn?.id, userId]);
+  if (session.isPending && !user) return <Page>Loading…</Page>;
   return (
     <Switch>
       <Route path="/invite/:token">{({ token }) => <Invite key={token} token={token} user={user} />}</Route>
@@ -125,6 +147,18 @@ function Home({ user }: { user: User }) {
   const [name, setName] = useState("");
   const { busy, run, error } = useAction();
 
+  const online = useOnline();
+  const waiting = useSyncExternalStore(subscribe, readEdits).length;
+
+  function signOut() {
+    if (waiting && !window.confirm("Some changes haven't synced yet and will be lost. Sign out anyway?")) return;
+    run(async () => {
+      const res = await auth.signOut();
+      if (res.error) throw new Error(res.error.message);
+      forgetEverything();
+    });
+  }
+
   function create(e: FormEvent) {
     e.preventDefault();
     run(async () => {
@@ -135,7 +169,8 @@ function Home({ user }: { user: User }) {
 
   return (
     <Page title="Your lists">
-      {lists.error && <ErrorNote>Couldn't load your lists.</ErrorNote>}
+      {!online && <p className="muted">You're offline. Your lists are still here.</p>}
+      {online && lists.error && <ErrorNote>Couldn't refresh your lists.</ErrorNote>}
       {lists.data?.length === 0 && <p>You don't have any lists yet. Name your first one below.</p>}
       <ul>
         {lists.data?.map((l) => (
@@ -150,12 +185,12 @@ function Home({ user }: { user: User }) {
       <form onSubmit={create}>
         <label htmlFor="name">New list name</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoComplete="off" />
-        <button disabled={busy || !name.trim()}>Create list</button>
+        <button disabled={busy || !online || !name.trim()}>Create list</button>
       </form>
       {error}
       <footer>
         <span className="muted">{user.email}</span>
-        <button className="quiet" onClick={() => auth.signOut()}>
+        <button className="quiet" disabled={!online} onClick={signOut}>
           Sign out
         </button>
       </footer>

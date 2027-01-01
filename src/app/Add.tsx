@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Item, Kind, SearchResult } from "../shared/types";
-import { api, useApi } from "./api";
+import type { Kind, SearchResult } from "../shared/types";
+import { api, useItems, useOnline } from "./api";
 import { Poster } from "./Poster";
 import { ErrorNote, Page, useAction } from "./ui";
 
@@ -30,7 +30,8 @@ export function useSearch(listId: string, query: string) {
 }
 
 export function Add({ id }: { id: string }) {
-  const items = useApi<Item[]>(`/lists/${id}/items`);
+  const items = useItems(id);
+  const online = useOnline();
   const [query, setQuery] = useState("");
   const search = useSearch(id, query);
   const { busy, run, error } = useAction();
@@ -43,8 +44,9 @@ export function Add({ id }: { id: string }) {
     <Page back={{ href: `/lists/${id}`, label: "Back to list" }} title="Add">
       <label htmlFor="q">Movie or show</label>
       <input id="q" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus autoComplete="off" />
+      {!online && <p>You're offline. Connect to search and add titles.</p>}
       {error}
-      {search?.failed && <ErrorNote>Search isn't working right now. Try again in a moment.</ErrorNote>}
+      {online && search?.failed && <ErrorNote>Search isn't working right now. Try again in a moment.</ErrorNote>}
       <ul aria-live="polite">
         {search?.results.map((r) => (
           <li key={keyOf(r)} className="row">

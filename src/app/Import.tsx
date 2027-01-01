@@ -1,8 +1,8 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import type { Item, SearchResult, Title } from "../shared/types";
+import type { SearchResult, Title } from "../shared/types";
 import { ResultFacts, useSearch } from "./Add";
-import { api, useApi } from "./api";
+import { api, useItems } from "./api";
 import { eachLimit, type Entry, hintNamesService, parseNote, rank } from "./match";
 import { Facts, Poster } from "./Poster";
 import { ErrorNote, Page } from "./ui";
@@ -40,7 +40,7 @@ function loadDraft(id: string): Row[] {
 }
 
 export function Import({ id }: { id: string }) {
-  const items = useApi<Item[]>(`/lists/${id}/items`);
+  const items = useItems(id);
   const [text, setText] = useState("");
   const [rows, setRows] = useState(() => loadDraft(id));
   const [busy, setBusy] = useState<"match" | "add" | null>(null);
@@ -108,6 +108,8 @@ export function Import({ id }: { id: string }) {
         update(row.key, { failed: true });
       }
     });
+    // So the list opens complete, not with the copy saved before the import.
+    await items.reload();
     setBusy(null);
     if (!failures && !rows.some((r) => !r.ticked && (r.group === "check" || r.group === "none"))) {
       localStorage.removeItem(draftKey(id));

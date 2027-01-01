@@ -3,7 +3,7 @@
 A shared movie and TV watchlist for your household, built for phones.
 
 **Status:** early. You can share lists, search for and add movies and shows, import a pasted list, and mark
-things as watched. Filters, sorting and a daily refresh of streaming availability are next.
+things as watched. It installs to a phone's home screen, and lists open offline. Filters, sorting and a daily refresh of streaming availability are next.
 
 It runs on Cloudflare's free tier: a Worker (Hono) serves the API and a React app, and data lives in D1.
 
@@ -81,6 +81,13 @@ npm run typecheck
 
 Database changes go in a new numbered file in `migrations/`. They're applied before the new code is live,
 so each one must also work with the previous version.
+
+## Offline
+
+- The service worker (`public/sw.js`) keeps the app itself and the posters you've seen.
+- List data is saved in `localStorage` (`src/app/offline.ts`) and refreshed whenever the app is opened.
+- Marking as watched and removing work offline and sync later. If two people change the same title, the last
+  change to sync wins. Everything else needs a connection.
 
 ## Data
 
