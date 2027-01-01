@@ -40,11 +40,17 @@ const requireMember = createMiddleware<App>(async (c, next) => {
   await next();
 });
 
-async function readName(req: { json(): Promise<unknown> }): Promise<string | null> {
-  const body = await req.json().catch(() => null);
-  if (typeof body !== "object" || body === null || !("name" in body) || typeof body.name !== "string") return null;
-  const name = body.name.trim();
+const readBody = async (req: { json(): Promise<unknown> }) =>
+  ((await req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+
+function readName(value: unknown): string | null {
+  const name = typeof value === "string" ? value.trim() : "";
   return name.length >= 1 && name.length <= 80 ? name : null;
+}
+
+function readServices(value: unknown): string[] | null {
+  if (!Array.isArray(value) || value.length > 60) return null;
+  return value.every((v) => typeof v === "string" && v.length >= 1 && v.length <= 80) ? [...new Set(value)] : null;
 }
 
 // --- Invites: viewing works signed out, accepting does not ---
@@ -90,7 +96,7 @@ app.get("/api/lists", async (c) => {
 });
 
 app.post("/api/lists", async (c) => {
-  const name = await readName(c.req);
+  const name = readName((await readBody(c.req)).name);
   if (!name) return c.json({ error: "invalid_name" }, 400);
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -108,7 +114,7 @@ app.post("/api/lists", async (c) => {
 app.get("/api/lists/:listId", async (c) => {
   const id = c.req.param("listId");
   const [list, members, invites] = await c.env.DB.batch<Record<string, unknown>>([
-    c.env.DB.prepare("SELECT id, name, country FROM lists WHERE id = ?").bind(id),
+    c.env.DB.prepare("SELECT id, name, country, services FROM lists WHERE id = ?").bind(id),
     c.env.DB.prepare(
       `SELECT u.id, u.name, u.email, m.role FROM list_members m JOIN user u ON u.id = m.user_id
         WHERE m.list_id = ? ORDER BY m.joined_at`,
@@ -119,13 +125,20 @@ app.get("/api/lists/:listId", async (c) => {
         WHERE i.list_id = ? AND i.accepted_at IS NULL AND i.expires_at > ? ORDER BY i.created_at`,
     ).bind(id, Date.now()),
   ]);
-  return c.json({ ...list!.results[0], role: c.get("role"), members: members!.results, invites: invites!.results });
+  const { services, ...rest } = list!.results[0]!;
+  return c.json({ ...rest, services: JSON.parse(String(services)), role: c.get("role"), members: members!.results, invites: invites!.results });
 });
 
+// Body: { name?, services? }.
 app.patch("/api/lists/:listId", async (c) => {
-  const name = await readName(c.req);
-  if (!name) return c.json({ error: "invalid_name" }, 400);
-  await c.env.DB.prepare("UPDATE lists SET name = ? WHERE id = ?").bind(name, c.req.param("listId")).run();
+  const body = await readBody(c.req);
+  const name = body.name === undefined ? undefined : readName(body.name);
+  const services = body.services === undefined ? undefined : readServices(body.services);
+  if (name === null) return c.json({ error: "invalid_name" }, 400);
+  if (services === null || (name === undefined && services === undefined)) return c.json({ error: "invalid_list" }, 400);
+  await c.env.DB.prepare("UPDATE lists SET name = COALESCE(?, name), services = COALESCE(?, services) WHERE id = ?")
+    .bind(name ?? null, services ? JSON.stringify(services) : null, c.req.param("listId"))
+    .run();
   return c.body(null, 204);
 });
 

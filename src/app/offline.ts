@@ -3,7 +3,7 @@ import type { Item } from "../shared/types";
 // Everything here lives in localStorage so the lists open instantly and work offline.
 // Edits go into an outbox first and are applied on top of the last copy from the server.
 
-export type Change = { watchedAt?: number | null; note?: string };
+export type Change = { watchedAt?: number | null; note?: string; position?: number };
 export type Edit = { id: string; listId: string; itemId: string; change: Change | "remove" };
 
 const CACHE = "cache:";
@@ -53,6 +53,10 @@ if (typeof window !== "undefined") {
 export const readCache = <T>(path: string) => read<T>(CACHE + path);
 export const writeCache = (path: string, value: unknown) => write(CACHE + path, value);
 
+/** Settings that stay on this phone. */
+export const readSetting = <T>(name: string) => read<T>(`setting:${name}`);
+export const writeSetting = (name: string, value: unknown) => write(`setting:${name}`, value);
+
 const NO_EDITS: Edit[] = [];
 export const readEdits = () => read<Edit[]>(OUTBOX) ?? NO_EDITS;
 
@@ -78,6 +82,7 @@ export function applyEdits(items: Item[], edits: Edit[]): Item[] {
         ...item,
         watchedAt: change.watchedAt === undefined ? item.watchedAt : change.watchedAt,
         note: change.note === undefined ? item.note : change.note.trim() || null,
+        position: change.position ?? item.position,
       },
     ];
   });

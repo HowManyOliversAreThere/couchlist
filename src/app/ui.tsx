@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 
 export function Page(props: {
@@ -46,6 +46,27 @@ export function useAction() {
   }
   const error = failed && <ErrorNote>That didn't work. Check your connection and try again.</ErrorNote>;
   return { busy, run, error };
+}
+
+/** A sheet that slides over the page. `children` gets a function that closes it. */
+export function Sheet(props: { title: string; onClose: () => void; children: (close: () => void) => ReactNode }) {
+  const { title, onClose, children } = props;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const close = () => dialog.current?.close();
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onClose={onClose}
+      // The dialog has no padding, so a click on the element itself is a click outside its content.
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
+      <div className="sheet">{children(close)}</div>
+    </dialog>
+  );
 }
 
 /** Two people on a couch in front of a glowing screen. */

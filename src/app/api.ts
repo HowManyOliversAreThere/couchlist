@@ -113,8 +113,8 @@ async function drain() {
     try {
       if (edit.change === "remove") await api(path, "DELETE");
       else {
-        const { watchedAt, note } = edit.change;
-        await api(path, "PATCH", { watched: watchedAt === undefined ? undefined : watchedAt !== null, note });
+        const { watchedAt, ...rest } = edit.change;
+        await api(path, "PATCH", { watched: watchedAt === undefined ? undefined : watchedAt !== null, ...rest });
       }
       settleEdit(edit);
     } catch (e) {

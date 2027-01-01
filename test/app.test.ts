@@ -373,4 +373,23 @@ describe("items", () => {
     await other.fetch(`/api/lists/${theirs}/items/${item.id}`, "DELETE");
     expect(await owner.json(`/api/lists/${id}/items`)).toHaveLength(1);
   });
+
+  it("keeps a shared order, with new titles on top", async () => {
+    const { owner, id } = await ownerWithList();
+    const order = async () => (await owner.json(`/api/lists/${id}/items`)).map((i: any) => i.name);
+    for (const name of ["A", "B", "C"]) await owner.fetch(`/api/lists/${id}/items`, "POST", { kind: "movie", name });
+    expect(await order()).toEqual(["C", "B", "A"]);
+    const [c, b] = await owner.json(`/api/lists/${id}/items`);
+    await owner.fetch(`/api/lists/${id}/items/${c.id}`, "PATCH", { position: b.position + 0.5 });
+    expect(await order()).toEqual(["B", "C", "A"]);
+  });
+
+  it("saves the list's services without touching its name", async () => {
+    const { owner, id } = await ownerWithList();
+    expect((await owner.fetch(`/api/lists/${id}`, "PATCH", { services: ["Netflix", "Disney+", "Netflix"] })).status).toBe(204);
+    expect(await owner.json(`/api/lists/${id}`)).toMatchObject({ name: "Ours", services: ["Netflix", "Disney+"] });
+    for (const services of ["Netflix", [1], [""], null]) {
+      expect((await owner.fetch(`/api/lists/${id}`, "PATCH", { services })).status).toBe(400);
+    }
+  });
 });

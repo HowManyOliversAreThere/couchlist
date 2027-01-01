@@ -34,6 +34,8 @@ export type Item = {
   title: Title | null;
   name: string;
   note: string | null;
+  /** Place in the shared custom order, lowest first. */
+  position: number;
   addedBy: string | null;
   addedAt: number;
   watchedAt: number | null;

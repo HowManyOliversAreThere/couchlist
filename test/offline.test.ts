@@ -3,7 +3,7 @@ import { applyEdits, type Change, mergeEdit } from "../src/app/offline";
 import type { Item } from "../src/shared/types";
 
 const item = (id: string, watchedAt: number | null = null): Item => ({
-  id, watchedAt, kind: "movie", title: null, name: id, note: null, addedBy: null, addedAt: 1,
+  id, watchedAt, kind: "movie", title: null, name: id, note: null, position: 0, addedBy: null, addedAt: 1,
 });
 const edit = (itemId: string, change: Change | "remove") => ({ id: itemId, listId: "l", itemId, change });
 

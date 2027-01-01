@@ -39,8 +39,16 @@ async function loadTitle(env: Env, kind: Kind, tmdbId: number): Promise<TitleRow
   const cached = await env.DB.prepare("SELECT * FROM titles WHERE id = ?").bind(id).first<TitleRow>();
   if (cached && cached.refreshed_at > Date.now() - FRESH_MS) return cached;
 
-  const t = await fetchTitle(env.TMDB_TOKEN, kind, tmdbId);
-  const row = await env.DB.prepare(
+  return saveTitle(env.DB, id, kind, await fetchTitle(env.TMDB_TOKEN, kind, tmdbId));
+}
+
+export async function saveTitle(
+  db: D1Database,
+  id: string,
+  kind: Kind,
+  t: Awaited<ReturnType<typeof fetchTitle>>,
+): Promise<TitleRow> {
+  const row = await db.prepare(
     `INSERT INTO titles (id, kind, name, year, overview, poster_path, runtime, rating, services, refreshed_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET name = excluded.name, year = excluded.year, overview = excluded.overview,
@@ -89,11 +97,11 @@ items.get("/items", async (c) => {
   const listId = c.req.param("listId")!;
   const country = await countryOf(c.env.DB, listId);
   const { results } = await c.env.DB.prepare(
-    `SELECT t.*, i.id AS item_id, i.kind AS item_kind, i.plain_name, i.note, i.added_at, i.watched_at, u.name AS added_by
+    `SELECT t.*, i.id AS item_id, i.kind AS item_kind, i.plain_name, i.note, i.position, i.added_at, i.watched_at, u.name AS added_by
        FROM list_items i
        LEFT JOIN titles t ON t.id = i.title_id
        LEFT JOIN user u ON u.id = i.added_by
-      WHERE i.list_id = ? ORDER BY i.added_at DESC, i.rowid DESC`,
+      WHERE i.list_id = ? ORDER BY i.position, i.added_at DESC`,
   )
     .bind(listId)
     .all<
@@ -102,6 +110,7 @@ items.get("/items", async (c) => {
         item_kind: Kind;
         plain_name: string | null;
         note: string | null;
+        position: number;
         added_at: number;
         watched_at: number | null;
         added_by: string | null;
@@ -115,6 +124,7 @@ items.get("/items", async (c) => {
         title: r.id ? toTitle(r, country) : null,
         name: r.plain_name ?? r.name,
         note: r.note,
+        position: r.position,
         addedBy: r.added_by,
         addedAt: r.added_at,
         watchedAt: r.watched_at,
@@ -133,8 +143,8 @@ items.post("/items", async (c) => {
 
   const title = isId(body?.tmdbId) ? await loadTitle(c.env, kind, body.tmdbId) : null;
   const { meta } = await c.env.DB.prepare(
-    `INSERT INTO list_items (id, list_id, kind, title_id, plain_name, note, added_by, added_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+    `INSERT INTO list_items (id, list_id, kind, title_id, plain_name, note, added_by, added_at, position)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, (SELECT COALESCE(MIN(position), 0) - 1 FROM list_items WHERE list_id = ?2)) ON CONFLICT DO NOTHING`,
   )
     .bind(
       crypto.randomUUID(),
@@ -150,7 +160,7 @@ items.post("/items", async (c) => {
   return c.json({ added: meta.changes > 0 }, meta.changes > 0 ? 201 : 200);
 });
 
-// Body: { watched?, note? }. An empty note clears it.
+// Body: { watched?, note?, position? }. An empty note clears it.
 items.patch("/items/:itemId", async (c) => {
   const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
   const sets: string[] = [];
@@ -162,6 +172,10 @@ items.patch("/items/:itemId", async (c) => {
   if (typeof body?.note === "string") {
     sets.push("note = ?");
     values.push(readText(body.note, MAX_NOTE));
+  }
+  if (typeof body?.position === "number" && Number.isFinite(body.position)) {
+    sets.push("position = ?");
+    values.push(body.position);
   }
   if (!sets.length) return c.json({ error: "invalid_item" }, 400);
   const { meta } = await c.env.DB.prepare(`UPDATE list_items SET ${sets.join(", ")} WHERE id = ? AND list_id = ?`)

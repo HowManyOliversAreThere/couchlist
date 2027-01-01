@@ -3,6 +3,7 @@ import type { Kind, SearchResult, Service } from "../shared/types";
 const BASE = "https://api.themoviedb.org/3";
 // Each season is one request, and the free Workers plan allows 50 per invocation.
 const MAX_SEASONS = 20;
+export const MAX_REQUESTS_PER_TITLE = MAX_SEASONS + 1;
 
 export class TmdbError extends Error {
   constructor(public status: number) {
@@ -67,7 +68,7 @@ export async function search(token: string, query: string): Promise<SearchResult
 }
 
 /** TMDB's show-level runtime is often blank, so average the real episodes and skip specials. */
-async function averageEpisode(token: string, id: number, seasons: RawDetails["seasons"] = []): Promise<number | null> {
+async function averageEpisode(token: string, id: number, seasons: RawDetails["seasons"] = []) {
   const numbers = seasons
     .filter((s) => s.season_number > 0 && s.episode_count > 0)
     .map((s) => s.season_number)
@@ -80,7 +81,8 @@ async function averageEpisode(token: string, id: number, seasons: RawDetails["se
     }),
   );
   const all = runtimes.flat();
-  return all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : null;
+  const runtime = all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : null;
+  return { runtime, requests: numbers.length };
 }
 
 function readServices(results: RawDetails["watch/providers"]["results"]): Record<string, Service[]> {
@@ -102,13 +104,16 @@ function readServices(results: RawDetails["watch/providers"]["results"]): Record
 export async function fetchTitle(token: string, kind: Kind, id: number) {
   const res = await get(token, `/${kind}/${id}`, { append_to_response: "watch/providers" });
   const raw = await res.json<RawDetails>();
+  const length = kind === "movie" ? { runtime: raw.runtime || null, requests: 0 } : await averageEpisode(token, id, raw.seasons);
   return {
     name: raw.title ?? raw.name ?? "",
     year: yearOf(raw),
     overview: raw.overview ?? "",
     posterPath: raw.poster_path,
-    runtime: kind === "movie" ? raw.runtime || null : await averageEpisode(token, id, raw.seasons),
+    runtime: length.runtime,
     rating: raw.vote_count ? (raw.vote_average ?? null) : null,
     services: readServices(raw["watch/providers"].results),
+    /** How many TMDB requests this took. */
+    requests: length.requests + 1,
   };
 }
