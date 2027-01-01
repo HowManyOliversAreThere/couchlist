@@ -1,0 +1,8 @@
+# Copy to .dev.vars (git-ignored) for local development.
+APP_URL=http://localhost:5173
+# Comma-separated emails that may create an account without an invite. "*" allows anyone.
+ALLOWED_EMAILS=you@example.com
+# openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-me-with-a-long-random-string
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
