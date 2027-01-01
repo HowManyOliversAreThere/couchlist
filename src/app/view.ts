@@ -18,8 +18,9 @@ const between = (from: number, to: number) => (m: number | null) => m !== null &
 const unknown: LengthBand = { id: "unknown", label: "Unknown", fits: (m) => m === null };
 export const LENGTHS: Record<Kind, LengthBand[]> = {
   tv: [
-    { id: "tv-30", label: "Under 30 min", fits: between(0, 30) },
-    { id: "tv-45", label: "30–44 min", fits: between(30, 45) },
+    // "Half-hour" shows often average a minute or two over.
+    { id: "tv-30", label: "Up to 32 min", fits: between(0, 33) },
+    { id: "tv-45", label: "33–44 min", fits: between(33, 45) },
     { id: "tv-60", label: "45–59 min", fits: between(45, 60) },
     { id: "tv-60+", label: "60 min or more", fits: between(60, Infinity) },
     unknown,

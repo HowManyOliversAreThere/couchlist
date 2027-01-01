@@ -9,8 +9,8 @@ const make = (name: string, kind: Kind, runtime: number | null, services: string
 });
 const names = (items: Item[]) => items.map((i) => i.name);
 const items = [
-  make("The Zebra", "tv", 29, ["Netflix Standard with Ads"], { addedAt: 1, position: 3 }),
-  make("Apple", "tv", 30, ["Disney Plus", "Netflix"], { addedAt: 3, position: 1 }),
+  make("The Zebra", "tv", 32, ["Netflix Standard with Ads"], { addedAt: 1, position: 3 }),
+  make("Apple", "tv", 33, ["Disney Plus", "Netflix"], { addedAt: 3, position: 1 }),
   make("Mango", "tv", 60, ["Stan"], { addedAt: 2, position: 2 }),
   make("Blank", "tv", null, [], { addedAt: 4, position: 4 }),
 ];
