@@ -8,7 +8,8 @@ import { ApiError, api, editItem, useApi, useItems, useOnline } from "./api";
 import { Filters } from "./Filters";
 import { formatLength } from "./match";
 import { readSetting, subscribe, writeCache, writeSetting } from "./offline";
-import { Facts, Poster, servicesLine } from "./Poster";
+import { Facts, Poster } from "./Poster";
+import { ServiceLogos } from "./Services";
 import { ErrorNote, Page, Sheet } from "./ui";
 import { DEFAULT_VIEW, filterItems, positionAt, SORTS, sortItems, type View } from "./view";
 
@@ -91,24 +92,36 @@ export function Watchlist({ id }: { id: string }) {
           {items.pending > 0 && `${items.pending} ${items.pending === 1 ? "change" : "changes"} waiting to sync.`}
         </p>
       )}
-      <div className="chips" role="group" aria-label="Show">
-        {[false, true].map((w) => (
-          <button key={String(w)} aria-pressed={watched === w} onClick={() => setWatched(w)}>
-            {w ? "Watched" : "To watch"}
-          </button>
-        ))}
-      </div>
-      <div className="chips">
+      <div className="bar">
+        <div className="chips" role="group" aria-label="Show">
+          {[false, true].map((w) => (
+            <button key={String(w)} aria-pressed={watched === w} onClick={() => setWatched(w)}>
+              {w ? "Watched" : "To watch"}
+            </button>
+          ))}
+        </div>
+        <div className="chips">
         <button
           className="outline"
           aria-pressed={view.onServices && services.length > 0}
           onClick={() => (services.length ? setView({ ...view, onServices: !view.onServices }) : setFiltering(true))}
         >
-          On our services
+          Our services
         </button>
-        <button className="outline" aria-haspopup="dialog" onClick={() => setFiltering(true)}>
-          Filter and sort
+        <button
+          className="outline icon"
+          aria-label="Filter and sort"
+          title="Filter and sort"
+          aria-haspopup="dialog"
+          onClick={() => setFiltering(true)}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M3 7h9m6 0h3M3 17h3m6 0h9" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            <circle cx="15" cy="7" r="2.7" fill="none" stroke="currentColor" strokeWidth="2.2" />
+            <circle cx="9" cy="17" r="2.7" fill="none" stroke="currentColor" strokeWidth="2.2" />
+          </svg>
         </button>
+        </div>
       </div>
       <p className="muted" role="status">
         {filters > 0 && `${visible.length} of ${total} · `}
@@ -200,7 +213,7 @@ function Card({ item, sortable, onOpen }: { item: Item; sortable: boolean; onOpe
         {item.title && (
           <>
             <span className="muted">{formatLength(item.kind, item.title.runtime) ?? item.title.year}</span>
-            <span className="muted">{servicesLine(item.title, 1)}</span>
+            <ServiceLogos title={item.title} max={3} />
           </>
         )}
         {item.note && <span className="note">{item.note}</span>}

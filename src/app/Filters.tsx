@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Item, Kind } from "../shared/types";
+import { ServiceLogo } from "./Services";
 import { Sheet } from "./ui";
 import { LENGTHS, type Sort, SORTS, serviceOptions, type View } from "./view";
 
@@ -96,7 +97,9 @@ export function Filters(props: {
                 aria-pressed={chosen.includes(name)}
                 onClick={() => setChosen(toggle(chosen, name))}
               >
-                {name}&nbsp;<span className="count">{count}</span>
+                <ServiceLogo name={name} decorative />
+                {name}
+                <span className="count">{count}</span>
               </button>
             ))}
           </div>

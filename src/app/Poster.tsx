@@ -1,5 +1,6 @@
 import type { Title } from "../shared/types";
-import { formatLength, serviceNames } from "./match";
+import { formatLength } from "./match";
+import { ServiceLogos } from "./Services";
 
 /** Without artwork, `name` is set as a title card instead. Names always appear beside the poster too, so it is decorative. */
 export function Poster({ path, name, large }: { path: string | null | undefined; name?: string; large?: boolean }) {
@@ -10,18 +11,12 @@ export function Poster({ path, name, large }: { path: string | null | undefined;
   );
 }
 
-export function servicesLine(title: Title, max = 4): string {
-  const services = serviceNames(title.services);
-  if (!services.length) return "Not streaming";
-  return services.slice(0, max).join(", ") + (services.length > max ? ` +${services.length - max}` : "");
-}
-
 /** "2022 · 1h 42m" and the services it is on. */
-export function Facts({ title }: { title: Title }) {
+export function Facts({ title, max }: { title: Title; max?: number }) {
   return (
     <>
       <span className="muted">{[title.year, formatLength(title.kind, title.runtime)].filter(Boolean).join(" · ")}</span>
-      <span className="muted">{servicesLine(title)}</span>
+      <ServiceLogos title={title} max={max} />
     </>
   );
 }

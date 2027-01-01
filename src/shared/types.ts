@@ -3,6 +3,8 @@ export const MAX_NOTE = 500;
 export type Kind = "movie" | "tv";
 export type Service = { id: number; name: string; free: boolean };
 
+export type ServiceInfo = { name: string; logoPath: string };
+
 export type SearchResult = {
   kind: Kind;
   tmdbId: number;

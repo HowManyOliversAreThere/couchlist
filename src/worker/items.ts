@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { type Item, type Kind, MAX_NOTE, type Service, type Title } from "../shared/types";
 import type { App } from "./app";
-import { fetchTitle, search, TmdbError } from "./tmdb";
+import { fetchServices, fetchTitle, search, TmdbError } from "./tmdb";
 
 export const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -84,6 +84,8 @@ items.get("/search", async (c) => {
   if (!query) return c.json([]);
   return c.json(await search(c.env.TMDB_TOKEN, query));
 });
+
+items.get("/services", async (c) => c.json(await fetchServices(c.env.TMDB_TOKEN, await countryOf(c.env.DB, c.req.param("listId")!))));
 
 items.get("/titles/:kind/:tmdbId", async (c) => {
   const kind = c.req.param("kind");

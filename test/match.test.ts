@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLength, hintNamesService, noteFromHint, parseNote, rank, serviceNames } from "../src/app/match";
+import { formatLength, hintNamesService, noteFromHint, parseNote, rank, serviceLogos, serviceNames } from "../src/app/match";
 import type { Kind, SearchResult } from "../src/shared/types";
 
 const result = (kind: Kind, name: string, votes = 500, popularity = 5): SearchResult => ({
@@ -67,6 +67,10 @@ describe("display", () => {
     expect(serviceNames(services)).toEqual(["Netflix", "Disney+", "ABC iview"]);
     for (const hint of ["Disney +", "ABC,", "Aussie, netflix"]) expect(hintNamesService(hint, services)).toBe(true);
     for (const hint of ["", "Stan", "Japanese film"]) expect(hintNamesService(hint, services)).toBe(false);
+  });
+  it("picks one logo per service, from its main plan", () => {
+    const infos = ["Netflix Standard with Ads", "Netflix", "Disney Plus", "Apple TV Amazon Channel"].map((name) => ({ name, logoPath: `/${name}` }));
+    expect([...serviceLogos(infos)]).toEqual([["Netflix", "/Netflix"], ["Disney+", "/Disney Plus"]]);
   });
   it("keeps comments but not service names as notes", () => {
     const hints = ["Netflix", "Disney +", "ABC,", "HBO Max", "7", "Aussie, SBS", "interesting watch, but background movie", ""];

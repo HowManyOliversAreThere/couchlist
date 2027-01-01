@@ -1,4 +1,4 @@
-import type { Kind, SearchResult, Service } from "../shared/types";
+import type { Kind, SearchResult, Service, ServiceInfo } from "../shared/types";
 
 const BASE = "https://api.themoviedb.org/3";
 // Each season is one request, and the free Workers plan allows 50 per invocation.
@@ -11,12 +11,25 @@ export class TmdbError extends Error {
   }
 }
 
-async function get(token: string, path: string, query: Record<string, string> = {}): Promise<Response> {
+async function get(token: string, path: string, query: Record<string, string> = {}, cacheSeconds = 0): Promise<Response> {
   const res = await fetch(`${BASE}${path}?${new URLSearchParams(query)}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    ...(cacheSeconds && { cf: { cacheEverything: true, cacheTtl: cacheSeconds } }),
   });
   if (!res.ok) throw new TmdbError(res.status);
   return res;
+}
+
+/** Every streaming service in a country, with its logo. These rarely change, so Cloudflare keeps a copy for a day. */
+export async function fetchServices(token: string, country: string): Promise<ServiceInfo[]> {
+  const byKind = await Promise.all(
+    ["movie", "tv"].map(async (kind) => {
+      const res = await get(token, `/watch/providers/${kind}`, { watch_region: country }, 24 * 60 * 60);
+      return (await res.json<{ results: { provider_name: string; logo_path: string | null }[] }>()).results;
+    }),
+  );
+  const logos = new Map(byKind.flat().flatMap((p) => (p.logo_path ? [[p.provider_name, p.logo_path] as const] : [])));
+  return [...logos].map(([name, logoPath]) => ({ name, logoPath }));
 }
 
 type RawTitle = {

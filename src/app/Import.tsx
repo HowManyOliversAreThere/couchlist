@@ -260,7 +260,7 @@ const ReviewRow = memo(function ReviewRow(props: {
             {title ? (
               <>
                 <span className="muted">{title.kind === "movie" ? "Movie" : "TV"}</span>
-                <Facts title={title} />
+                <Facts title={title} max={4} />
               </>
             ) : (
               <span className="muted">

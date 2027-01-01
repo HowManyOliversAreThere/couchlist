@@ -49,7 +49,7 @@ main {
   position: relative;
   padding-top: env(safe-area-inset-top);
   padding-bottom: 1rem;
-  background: repeating-linear-gradient(90deg, var(--velvet) 0 14px, var(--velvet-fold) 24px, var(--velvet) 34px 40px);
+  background: repeating-linear-gradient(90deg, var(--velvet) 0 10px, var(--velvet-fold) 20px, var(--velvet) 30px 40px);
   color: var(--on-velvet);
 }
 
@@ -58,8 +58,9 @@ main {
   position: absolute;
   inset: 100% 0 auto;
   height: 13px;
-  background: radial-gradient(circle at 50% 0, var(--velvet) 12px, transparent 12.5px) 0 0 / 40px 13px repeat-x,
-    radial-gradient(circle at 50% 0, var(--velvet-fold) 12px, transparent 12.5px) 20px 0 / 40px 13px repeat-x;
+  /* Same 40px rhythm as the folds: a dark scallop hangs centred under each dark fold. */
+  background: radial-gradient(circle at 50% 0, var(--velvet) 12px, transparent 12.5px) 20px 0 / 40px 13px repeat-x,
+    radial-gradient(circle at 50% 0, var(--velvet-fold) 12px, transparent 12.5px) 0 0 / 40px 13px repeat-x;
 }
 
 .curtain a {
@@ -609,4 +610,78 @@ button.item {
   position: relative;
   z-index: 2;
   scale: 1.06;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bar .chips {
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+.bar button {
+  white-space: nowrap;
+}
+
+.bar button.icon {
+  width: 2.75rem;
+  padding: 0;
+}
+
+/* Four controls on one line, down to small phones. */
+@media (max-width: 30rem) {
+  .bar button:not(.icon) {
+    padding: 0 0.6rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* Streaming services */
+
+.logos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+}
+
+.logo {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.35rem;
+  object-fit: cover;
+}
+
+.sheet-top .logo {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+}
+
+.service-name {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chips .logo {
+  margin: 0 0.5rem 0 -0.35rem;
+}
+
+.count {
+  min-width: 1.6rem;
+  margin: 0 -0.35rem 0 0.6rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 1rem;
+  background: var(--line);
+  color: var(--text);
+  font-size: 0.8rem;
+  text-align: center;
 }

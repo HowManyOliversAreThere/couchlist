@@ -330,6 +330,19 @@ describe("items", () => {
     expect(await first()).toBeUndefined();
   });
 
+  it("lists the country's services with logos, once each", async () => {
+    const { owner, id } = await ownerWithList();
+    const provider = (provider_name: string, logo_path: string | null) => ({ provider_name, logo_path });
+    fakeTmdb({
+      "/watch/providers/movie": { results: [provider("Netflix", "/n.jpg"), provider("Odd", null)] },
+      "/watch/providers/tv": { results: [provider("Netflix", "/n.jpg"), provider("Stan", "/s.jpg")] },
+    });
+    expect(await owner.json(`/api/lists/${id}/services`)).toEqual([
+      { name: "Netflix", logoPath: "/n.jpg" },
+      { name: "Stan", logoPath: "/s.jpg" },
+    ]);
+  });
+
   it("searches movies and shows together", async () => {
     const { owner, id } = await ownerWithList();
     fakeTmdb({
@@ -366,6 +379,7 @@ describe("items", () => {
       ["POST", "items"],
       ["GET", "search?q=x"],
       ["GET", "titles/movie/1"],
+      ["GET", "services"],
       ["DELETE", `items/${item.id}`],
     ] as const) {
       expect((await other.fetch(`/api/lists/${id}/${path}`, method)).status, `${method} ${path}`).toBe(404);

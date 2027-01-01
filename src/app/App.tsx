@@ -6,6 +6,7 @@ import { ApiError, api, auth, type Role, isOnline, syncAll, type User, useApi, u
 import { Import } from "./Import";
 import { forgetEverything, itemsPath, readCache, readEdits, readUser, rememberUser, subscribe } from "./offline";
 import { People } from "./People";
+import { ServicesFor } from "./Services";
 import { CouchScene, ErrorNote, Page, useAction } from "./ui";
 import { Poster } from "./Poster";
 import { Watchlist } from "./Watchlist";
@@ -39,9 +40,9 @@ export function App() {
   return (
     <Switch>
       <Route path="/invite/:token">{({ token }) => <Invite key={token} token={token} user={user} />}</Route>
-      <Route path="/lists/:id">{({ id }) => (user ? <Watchlist key={id} id={id} /> : <SignIn />)}</Route>
+      <Route path="/lists/:id">{({ id }) => (user ? <ServicesFor key={id} listId={id}><Watchlist id={id} /></ServicesFor> : <SignIn />)}</Route>
       <Route path="/lists/:id/add">{({ id }) => (user ? <Add key={id} id={id} /> : <SignIn />)}</Route>
-      <Route path="/lists/:id/import">{({ id }) => (user ? <Import key={id} id={id} /> : <SignIn />)}</Route>
+      <Route path="/lists/:id/import">{({ id }) => (user ? <ServicesFor key={id} listId={id}><Import id={id} /></ServicesFor> : <SignIn />)}</Route>
       <Route path="/lists/:id/people">{({ id }) => (user ? <People key={id} id={id} user={user} /> : <SignIn />)}</Route>
       <Route path="/">{user ? <Home user={user} /> : <SignIn />}</Route>
       <Route>

@@ -1,4 +1,4 @@
-import type { Kind, SearchResult, Service } from "../shared/types";
+import type { Kind, SearchResult, Service, ServiceInfo } from "../shared/types";
 
 export type Entry = {
   /** The line as pasted. */
@@ -113,19 +113,30 @@ export function rank(entry: Entry, results: SearchResult[]): Ranked {
   };
 }
 
-/** TMDB lists resold and ad-supported plans separately; people think of them as one service. */
+/** TMDB lists resold and ad-supported plans separately; people think of them as one service. Null if resold. */
+function serviceName(raw: string): string | null {
+  if (/ (amazon|apple tv) channel$/i.test(raw)) return null;
+  return raw
+    .replace(/ (basic |standard )?with ads$/i, "")
+    .replace(/ premium$/i, "")
+    .replace(/^Disney Plus$/, "Disney+")
+    .replace(/^Paramount Plus$/, "Paramount+")
+    .replace(/^Amazon Prime Video$/, "Prime Video");
+}
+
 export function serviceNames(services: Service[]): string[] {
-  const names = services
-    .filter((s) => !/ (amazon|apple tv) channel$/i.test(s.name))
-    .map((s) =>
-      s.name
-        .replace(/ (basic |standard )?with ads$/i, "")
-        .replace(/ premium$/i, "")
-        .replace(/^Disney Plus$/, "Disney+")
-        .replace(/^Paramount Plus$/, "Paramount+")
-        .replace(/^Amazon Prime Video$/, "Prime Video"),
-    );
-  return [...new Set(names)];
+  return [...new Set(services.flatMap((s) => serviceName(s.name) ?? []))];
+}
+
+/** Logo paths by the names above, preferring the main plan's logo over an ad-supported one's. */
+export function serviceLogos(infos: ServiceInfo[]): Map<string, string> {
+  const logos = new Map<string, string>();
+  // The main plan always has the shortest name.
+  for (const { name, logoPath } of [...infos].sort((a, b) => a.name.length - b.name.length)) {
+    const shown = serviceName(name);
+    if (shown && !logos.has(shown)) logos.set(shown, logoPath);
+  }
+  return logos;
 }
 
 /** True if a note like "Disney +" or "SBS" names one of these services. */

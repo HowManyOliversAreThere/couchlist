@@ -135,7 +135,7 @@ export async function syncAll() {
     const lists = await api<{ id: string }[]>("/lists");
     writeCache("/lists", lists);
     for (const { id } of lists) {
-      for (const path of [`/lists/${id}`, itemsPath(id)]) await refresh(path);
+      for (const path of [`/lists/${id}`, itemsPath(id), `/lists/${id}/services`]) await refresh(path);
     }
   } catch {
     // Offline or signed out. The saved copies stay as they are.
