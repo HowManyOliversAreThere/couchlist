@@ -4,15 +4,20 @@ import { Link } from "wouter";
 export function Page(props: {
   title?: string;
   back?: { href: string; label: string };
+  /** Shown at the top right of the curtain. */
+  links?: ReactNode;
   /** Shown inside the curtain, under the title. */
   header?: ReactNode;
   children: ReactNode;
 }) {
-  const { title, back, header, children } = props;
+  const { title, back, links, header, children } = props;
   return (
     <>
       <header className="curtain">
-        <nav>{back ? <Link href={back.href}>‹ {back.label}</Link> : <span className="brand">Couchlist</span>}</nav>
+        <nav>
+          {back ? <Link href={back.href}>‹ {back.label}</Link> : <span className="brand">Couchlist</span>}
+          {links && <div className="links">{links}</div>}
+        </nav>
         {title && <h1>{title}</h1>}
         {header}
       </header>

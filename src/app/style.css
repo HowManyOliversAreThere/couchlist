@@ -70,6 +70,8 @@ main {
 nav {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   min-height: 3.25rem;
 }
 
@@ -92,11 +94,8 @@ h1 {
 
 .links {
   display: flex;
+  flex: none;
   gap: 1.5rem;
-}
-
-.links a {
-  padding: 0.6rem 0;
 }
 
 .tabs {

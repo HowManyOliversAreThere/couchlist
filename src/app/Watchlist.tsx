@@ -67,23 +67,24 @@ export function Watchlist({ id }: { id: string }) {
   };
 
   const header = (
+    <div className="tabs" role="group" aria-label="Type">
+      {(["movie", "tv"] as const).map((k) => (
+        <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+          {k === "movie" ? "Movies" : "TV"} <span>{matching.filter((i) => i.kind === k).length}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  const links = (
     <>
-      <div className="links">
-        <Link href={`/lists/${id}/people`}>People</Link>
-        <Link href={`/lists/${id}/import`}>Import</Link>
-      </div>
-      <div className="tabs" role="group" aria-label="Type">
-        {(["movie", "tv"] as const).map((k) => (
-          <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
-            {k === "movie" ? "Movies" : "TV"} <span>{matching.filter((i) => i.kind === k).length}</span>
-          </button>
-        ))}
-      </div>
+      <Link href={`/lists/${id}/people`}>People</Link>
+      <Link href={`/lists/${id}/import`}>Import</Link>
     </>
   );
 
   return (
-    <Page back={HOME} title={list.data.name} header={header}>
+    <Page back={HOME} title={list.data.name} links={links} header={header}>
       {(!online || items.pending > 0) && (
         <p className="notice" role="status">
           {!online && "You're offline. This is your last saved copy. "}
