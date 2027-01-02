@@ -1,9 +1,12 @@
+import { inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Item } from "../shared/types";
 import { applyEdits, type Edit, itemsPath, queueEdit, readCache, readEdits, settledCount, settleEdit, subscribe, writeCache } from "./offline";
 
-export const auth = createAuthClient();
+export const auth = createAuthClient({
+  plugins: [inferAdditionalFields({ user: { welcomed: { type: "boolean", required: false } } })],
+});
 
 export type User = { id: string; name: string; email: string };
 export type Role = "owner" | "admin";

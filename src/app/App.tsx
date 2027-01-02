@@ -10,6 +10,7 @@ import { ServicesFor } from "./Services";
 import { CouchScene, ErrorNote, Page, useAction } from "./ui";
 import { Poster } from "./Poster";
 import { Watchlist } from "./Watchlist";
+import { Welcome } from "./Welcome";
 
 type ListSummary = { id: string; name: string; role: Role; memberCount: number };
 export function App() {
@@ -40,7 +41,7 @@ export function App() {
   return (
     <Switch>
       <Route path="/invite/:token">{({ token }) => <Invite key={token} token={token} user={user} />}</Route>
-      <Route path="/lists/:id">{({ id }) => (user ? <ServicesFor key={id} listId={id}><Watchlist id={id} /></ServicesFor> : <SignIn />)}</Route>
+      <Route path="/lists/:id">{({ id }) => (user ? <ServicesFor key={id} listId={id}><Watchlist id={id} welcome={signedIn && !signedIn.welcomed && <Welcome name={signedIn.name} />} /></ServicesFor> : <SignIn />)}</Route>
       <Route path="/lists/:id/add">{({ id }) => (user ? <Add key={id} id={id} /> : <SignIn />)}</Route>
       <Route path="/lists/:id/import">{({ id }) => (user ? <ServicesFor key={id} listId={id}><Import id={id} /></ServicesFor> : <SignIn />)}</Route>
       <Route path="/lists/:id/people">{({ id }) => (user ? <People key={id} id={id} user={user} /> : <SignIn />)}</Route>
@@ -174,7 +175,15 @@ function Home({ user }: { user: User }) {
     <Page title="Your lists">
       {!online && <p className="muted">You're offline. Your lists are still here.</p>}
       {online && lists.error && <ErrorNote>Couldn't refresh your lists.</ErrorNote>}
-      {lists.data?.length === 0 && <p>You don't have any lists yet. Name your first one below.</p>}
+      {lists.data?.length === 0 && (
+        <>
+          <p>
+            Welcome! Couchlist keeps the movies and shows you want to watch in one place. Name your first list below, then add to it
+            and invite the people you watch with.
+          </p>
+          <p className="muted">Joining someone else's list? Open the invite link they sent you.</p>
+        </>
+      )}
       <ul className="tickets">
         {lists.data?.map((l) => (
           <li key={l.id}>

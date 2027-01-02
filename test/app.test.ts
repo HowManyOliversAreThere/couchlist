@@ -110,6 +110,18 @@ describe("sign-up gate", () => {
   });
 });
 
+describe("welcome", () => {
+  it("is due for a new person until they have seen it", async () => {
+    const b = new Browser();
+    await b.signIn("owner@example.com");
+    expect((await b.json("/api/auth/get-session")).user.welcomed).toBe(false);
+    expect((await b.fetch("/api/auth/update-user", "POST", { welcomed: true })).status).toBe(200);
+    const again = new Browser();
+    await again.signIn("owner@example.com");
+    expect((await again.json("/api/auth/get-session")).user.welcomed).toBe(true);
+  });
+});
+
 describe("invites", () => {
   it("takes a new person from link to admin of the list", async () => {
     const { owner, id } = await ownerWithList();

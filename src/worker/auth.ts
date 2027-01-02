@@ -26,6 +26,7 @@ export function createAuth(env: Env) {
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     onAPIError: { errorURL: `${env.APP_URL}/` },
     user: {
+      additionalFields: { welcomed: { type: "boolean", required: false, defaultValue: false } },
       // New accounts need an allowlisted email or a live invite. Existing users are unaffected.
       async validateUserInfo({ user, source }, ctx) {
         if (!user.email || !user.emailVerified) return { error: "email_not_verified" };

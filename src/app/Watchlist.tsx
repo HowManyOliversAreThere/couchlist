@@ -1,7 +1,7 @@
 import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, MouseSensor, TouchSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useState, useSyncExternalStore } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { Link } from "wouter";
 import { type Item, type Kind, MAX_NOTE } from "../shared/types";
 import { ApiError, api, editItem, useApi, useItems, useOnline } from "./api";
@@ -16,7 +16,7 @@ import { DEFAULT_VIEW, filterItems, positionAt, SORTS, sortItems, type View } fr
 const HOME = { href: "/", label: "All lists" };
 const NO_SERVICES: string[] = [];
 
-export function Watchlist({ id }: { id: string }) {
+export function Watchlist({ id, welcome }: { id: string; welcome?: ReactNode }) {
   const list = useApi<{ name: string; services?: string[] }>(`/lists/${id}`);
   const items = useItems(id);
   const online = useOnline();
@@ -151,6 +151,7 @@ export function Watchlist({ id }: { id: string }) {
       <Link href={`/lists/${id}/add`} className="button float">
         + Add
       </Link>
+      {welcome}
       {open && (
         <Details
           key={open.id}

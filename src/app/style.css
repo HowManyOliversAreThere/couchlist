@@ -461,6 +461,14 @@ dialog::backdrop {
   }
 }
 
+.tips li {
+  margin-bottom: 0.9rem;
+}
+
+.tips strong {
+  display: block;
+}
+
 /* Lists on the home screen */
 
 .ticket {
